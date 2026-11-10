@@ -1,6 +1,4 @@
-# Lab 3 — Infrastructure as Code
-
-## Overview
+# Lab 3 — Modularity
 
 This project demonstrates how to develop, test, release, and reuse an Ansible role. The role installs and configures Nginx and deploys a customizable webpage.
 
@@ -44,8 +42,6 @@ The template uses variables so the webpage can be customized without changing th
 
 ### Run the checks locally
 
-From the repository root:
-
 ```bash
 source .venv/bin/activate
 
@@ -77,11 +73,20 @@ The project has three releases:
 
 The release workflow is `.github/workflows/release.yml`.
 
-## 3. Deploy the example infrastructure
+## 3. Configure AWS access
+
+Log in to the TalTech AWS account using AWS SSO:
+
+```bash
+export AWS_PROFILE=taltech
+aws sso login --profile taltech
+```
+
+## 4. Deploy the example infrastructure
 
 The `example/` directory demonstrates consuming a released version of the role in a separate Ansible project.
 
-### Terraform — create the infrastructure
+### Create the infrastructure
 
 ```bash
 cd example/terraform
@@ -95,19 +100,14 @@ Terraform creates an Ubuntu EC2 instance, an SSH key pair, and a security group 
 
 Record the public IP address from Terraform's output.
 
-### Ansible — install and run the released role
-
-Navigate to the Ansible directory:
-
-```bash
-cd ../ansible
-```
+### Install and run the released role
 
 Update `hosts` with the EC2 public IP address.
 
 Install the role specified in `requirements.yml`:
 
 ```bash
+cd ../ansible
 ansible-galaxy role install -r requirements.yml
 ```
 
@@ -119,11 +119,11 @@ Run the playbook:
 ansible-playbook playbook.yml
 ```
 
+## 5. Test
+
 Open `http://PUBLIC_IP` in a browser. The page should display **Hello from Lab 3!**
 
-This demonstrates the full chain: Terraform provisions the server, Ansible consumes the published role, and the role configures Nginx and deploys the webpage.
-
-## 4. Clean up
+## 6. Clean up
 
 When finished, destroy the infrastructure:
 
