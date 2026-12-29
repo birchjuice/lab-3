@@ -5,6 +5,8 @@ name: CI
   push:
     branches:
       - main
+    tags:
+      - 'v*'
   pull_request:
     branches:
       - main
@@ -44,3 +46,43 @@ jobs:
 
       - name: Run molecule tests
         run: molecule test
+
+      - name: Run Checkov
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: example/terraform
+          soft_fail: true
+
+  release:
+    name: Create github release
+    needs: test
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Package Ansible role
+        run: |
+          tar -czf "$RUNNER_TEMP/lab-3-${{ github.ref_name }}.tar.gz" \
+            --transform='s,^,birchjuice.nginx/,' \
+            defaults/ \
+            meta/ \
+            tasks/ \
+            templates/ \
+            README.md \
+            LICENSE
+
+      - name: Create github release
+        uses: softprops/action-gh-release@v1
+        with:
+          files: ${{ runner.temp }}/lab-3-${{ github.ref_name }}.tar.gz
+          generate_release_notes: true
+          draft: false
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,29 +1,21 @@
 ---
 - name: Install nginx
-  apt:
+  ansible.builtin.apt:
     name: nginx
     state: present
     update_cache: true
     cache_valid_time: 3600
 
-- name: Create website document root
-  file:
-    path: "{{ nginx_document_root }}"
-    state: directory
-    owner: root
-    group: root
-    mode: "0755"
-
 - name: Deploy website
-  template:
+  ansible.builtin.template:
     src: index.html.j2
-    dest: "{{ nginx_document_root }}/index.html"
+    dest: /var/www/html/index.html
     owner: root
     group: root
     mode: "0644"
 
 - name: Ensure nginx is enabled and running
-  service:
+  ansible.builtin.service:
     name: nginx
     state: started
     enabled: true

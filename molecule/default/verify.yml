@@ -3,23 +3,25 @@
   hosts: all
   become: true
 
-  vars_files:
-    - ../../defaults/main.yml
-
   tasks:
-    - name: Check that nginx is installed
-      command: nginx -v
-      changed_when: false
+    - name: Gather service facts
+      ansible.builtin.service_facts:
 
-    - name: Read the deployed webpage
-      command: cat {{ nginx_document_root }}/index.html
-      changed_when: false
-      register: nginx_page
-
-    - name: Verify the default page title
-      assert:
+    - name: Verify nginx is enabled and running
+      ansible.builtin.assert:
         that:
-          - "'Hello from Ansible!' in nginx_page.stdout"
-          - >-
-            'This webpage was deployed using a reusable Ansible role.'
-            in nginx_page.stdout
+          - ansible_facts.services["nginx.service"].state == "running"
+          - ansible_facts.services["nginx.service"].status == "enabled"
+
+    - name: Check the deployed webpage
+      ansible.builtin.uri:
+        url: http://localhost/
+        return_content: true
+        status_code: 200
+      register: nginx_response
+
+    - name: Verify the webpage content
+      ansible.builtin.assert:
+        that:
+          - "'Hello from Ansible!' in nginx_response.content"
+          - "'This webpage was deployed using a reusable Ansible role.' in nginx_response.content"
