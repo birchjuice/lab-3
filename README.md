@@ -84,9 +84,9 @@ The `example/` directory demonstrates consuming a released version of the role i
 ### Create the infrastructure
 
 ```bash
-terraform -chdir=terraform init
-terraform -chdir=terraform plan
-terraform -chdir=terraform apply
+terraform -chdir=example/terraform init
+terraform -chdir=example/terraform plan
+terraform -chdir=example/terraform apply
 ```
 
 Terraform generates the Ansible inventory automatically using the EC2 public IP address.
@@ -98,11 +98,6 @@ Install the role specified in `requirements.yml`:
 ```bash
 cd example/ansible/
 ansible-galaxy role install -r requirements.yml
-```
-
-Run the playbook:
-
-```bash
 ansible-playbook playbook.yml
 ```
 
@@ -111,8 +106,8 @@ ansible-playbook playbook.yml
 Verify that the released role deployed Nginx correctly:
 
 ```bash
-cd ../
-curl "http://$(terraform -chdir=terraform output -raw public_ip)"
+cd ../../
+curl "http://$(terraform -chdir=example/terraform output -raw public_ip)"
 ```
 
 The response should contain **Hello from Lab 3!**.
@@ -122,5 +117,5 @@ The response should contain **Hello from Lab 3!**.
 When finished, destroy the infrastructure:
 
 ```bash
-terraform -chdir=terraform destroy
+terraform -chdir=example/terraform destroy
 ```

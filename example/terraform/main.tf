@@ -122,3 +122,7 @@ resource "local_file" "ansible_inventory" {
     ansible_python_interpreter=/usr/bin/python3
   EOT
 }
+
+output "public_ip" {
+  value = aws_instance.web.public_ip
+}
