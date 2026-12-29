@@ -16,6 +16,9 @@ Yamllint + Ansible Lint
 Molecule tests (Docker)
       |
       v
+Checkov policy checks
+      |
+      v
 GitHub Actions CI
       |
       v
@@ -36,42 +39,34 @@ Example infrastructure
 
 The role is named `birchjuice.nginx`.
 
-Its main tasks are to install Nginx, create the website document root, deploy an HTML template, and ensure the service is running.
+Its main tasks are to install Nginx, deploy an HTML template, and ensure the service is running.
 
 The template uses variables so the webpage can be customized without changing the role itself.
 
-### Run the checks locally
+The role is tested with Molecule in a temporary Docker container. The verification checks that Nginx is enabled and running and that the expected webpage is actually served over HTTP.
 
-```bash
-source .venv/bin/activate
-
-yamllint .
-ansible-lint
-molecule test
-```
+GitHub Actions runs the following checks automatically through `.github/workflows/ci.yml`:
 
 - **Yamllint** checks YAML formatting.
 - **Ansible Lint** checks Ansible practices.
-- **Molecule** tests the role in a temporary Docker container, including idempotence and verification.
-
-GitHub Actions runs the checks automatically through `.github/workflows/ci.yml`.
+- **Molecule** tests the role, including idempotence and HTTP verification.
+- **Checkov** performs Terraform policy checks against the example infrastructure.
 
 ## 2. Release the role
 
-Releases are created by pushing version tags. GitHub Actions packages the role files and publishes a GitHub release.
+Releases are created by pushing version tags. GitHub Actions first runs the complete test suite. Versioned releases are published only after the CI checks pass.
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.3.0
+git push origin v1.3.0
 ```
 
-The project has three releases:
+The project releases are:
 
 - `v1.0.0` — Initial role.
 - `v1.1.0` — Configurable document root.
 - `v1.2.0` — Cleaner release packaging, excluding development and testing files.
-
-The release workflow is `.github/workflows/release.yml`.
+- `v1.3.0` — Improved verification, CI-gated releases, and updated example infrastructure.
 
 ## 3. Configure AWS access
 
@@ -89,29 +84,21 @@ The `example/` directory demonstrates consuming a released version of the role i
 ### Create the infrastructure
 
 ```bash
-cd example/terraform
-
-terraform init
-terraform plan
-terraform apply
+terraform -chdir=terraform init
+terraform -chdir=terraform plan
+terraform -chdir=terraform apply
 ```
 
-Terraform creates an Ubuntu EC2 instance, an SSH key pair, and a security group allowing SSH and HTTP traffic.
-
-Record the public IP address from Terraform's output.
+Terraform generates the Ansible inventory automatically using the EC2 public IP address.
 
 ### Install and run the released role
-
-Update `hosts` with the EC2 public IP address.
 
 Install the role specified in `requirements.yml`:
 
 ```bash
-cd ../ansible
+cd example/ansible/
 ansible-galaxy role install -r requirements.yml
 ```
-
-The requirements file points to the `v1.2.0` GitHub release archive rather than the development repository.
 
 Run the playbook:
 
@@ -121,13 +108,19 @@ ansible-playbook playbook.yml
 
 ## 5. Test
 
-Open `http://PUBLIC_IP` in a browser. The page should display **Hello from Lab 3!**
+Verify that the released role deployed Nginx correctly:
+
+```bash
+cd ../
+curl "http://$(terraform -chdir=terraform output -raw public_ip)"
+```
+
+The response should contain **Hello from Lab 3!**.
 
 ## 6. Clean up
 
 When finished, destroy the infrastructure:
 
 ```bash
-cd ../terraform
-terraform destroy
+terraform -chdir=terraform destroy
 ```
